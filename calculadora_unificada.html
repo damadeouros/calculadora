@@ -240,7 +240,7 @@ header p{font-size:12px;color:var(--marrom-cl);font-weight:500}
               <option value="1">1 lado</option><option value="2">2 lados</option>
               <option value="3">3 lados</option><option value="4">4 lados</option>
             </select>
-            <span class="hint">R$ 0,50/lado por unidade · 1000un+ = R$ 0,20/lado</span>
+            <span class="hint">R$ 0,50/lado · 1000un+: 1º lado R$ 0,20 + demais R$ 0,50</span>
           </div>
           <div class="field-group" id="embTintaGroup">
             <label for="embTinta">Cor da tinta</label>
@@ -440,7 +440,7 @@ const PRODUTOS_EMBALAGENS = [{"name": "CX. PAP. CORREIO - 18X12X6", "code": "002
 
 /* Personalização silk (embalagens) */
 const SILK_POR_LADO = 0.5;         // R$ por lado (abaixo de 1000un)
-const SILK_LADO_MILHEIRO = 0.20;   // R$ por lado em 1000un+ (TODOS os lados, sem lado grátis)
+const SILK_LADO_MILHEIRO = 0.20;   // R$ do 1º lado em 1000un+ (demais lados seguem SILK_POR_LADO)
 const SILK_MILHEIRO_ACIMA = 1000;  // a partir desta qtd vale o valor de milheiro
 const TELA_NOVA_VALOR = 140;    // R$ cobrado 1x na primeira compra
 const EMB_PRAZO_SILK = 15;    // dias úteis — silk / embalagem personalizada
@@ -691,8 +691,10 @@ function embAdicionar(){
   const precoBase = embMelhorPreco(embSel, qtd);
   // personalização: 1000un+ = R$0,20 por lado (todos); abaixo = R$0,50 por lado
   const milheiro = qtd>=SILK_MILHEIRO_ACIMA;
-  const custoLadoUn = milheiro ? SILK_LADO_MILHEIRO : SILK_POR_LADO;
-  const custoLadosUn = personaliz ? lados*custoLadoUn : 0;
+  // milheiro: 1º lado R$0,20 + demais lados R$0,50 cada · abaixo: R$0,50 por lado
+  const custoLadosUn = !personaliz ? 0
+    : milheiro ? SILK_LADO_MILHEIRO + Math.max(0,lados-1)*SILK_POR_LADO
+    : lados*SILK_POR_LADO;
   const precoUnit = precoBase + custoLadosUn;
   const subtotal = precoUnit*qtd + (telaNova?TELA_NOVA_VALOR:0);
 
@@ -700,7 +702,8 @@ function embAdicionar(){
   if (corProd) cliente.push(`Cor do produto: ${corProd}`);
   if (personaliz){
     const metLabel = digital ? 'imp. digital' : 'silk';
-    cliente.push(`Personalização (${metLabel}): ${lados} lado${lados>1?'s':''}${milheiro?' (milheiro R$0,20/lado)':''}`);
+    const notaMil = milheiro ? (lados===1 ? ' (milheiro R$0,20)' : ' (milheiro: 1º R$0,20 + R$0,50/lado extra)') : '';
+    cliente.push(`Personalização (${metLabel}): ${lados} lado${lados>1?'s':''}${notaMil}`);
     if (digital) cliente.push(`Imp. Digital${tinta?' — '+tinta:''}`);
     else if (tinta) cliente.push(`Tinta: ${tinta}`);
     if (telaNova) cliente.push(`Tela nova: ${fmt(TELA_NOVA_VALOR)} (1ª compra)`);
